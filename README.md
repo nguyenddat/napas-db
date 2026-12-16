@@ -72,9 +72,9 @@ Nếu đã clone trước đó, chạy `git pull --ff-only` trong checkout. File
 bash deploy.sh
 ```
 
-Script kiểm tra mount EBS và cấu hình `local-path`, cài k3s nếu cần, cài CloudNativePG và áp manifest từ Git. Cụm hiện có dùng lại Secret `napas-db-app`. Sau khi đủ ba pod sẵn sàng, script xuất CA vào `~/napas-db/napas-db-ca.crt` và chạy Alembic từ commit backend được ghim trong `deploy.sh`. Repo DB chứa cấu hình hạ tầng. Revision và model Alembic tiếp tục được duy trì cùng mã nguồn backend.
+Script kiểm tra mount EBS và cấu hình `local-path`, cài k3s nếu cần, cài CloudNativePG và áp manifest từ Git. Cụm hiện có dùng lại Secret `napas-db-app`. Sau khi đủ ba pod sẵn sàng, script xuất CA vào `~/napas-db/napas-db-ca.crt` rồi chạy Alembic từ [thư mục database](database/README.md) ngay trong checkout DB.
 
-Script chạy đúng lệnh `alembic -c database/alembic.ini upgrade head` rồi kiểm tra `current --check-heads`. Khi ứng dụng có revision mới, cập nhật `schema_commit` trong script sang commit đã phát hành của repo app server, rồi chạy lại từ checkout DB. [Tài liệu Alembic](https://alembic.sqlalchemy.org/en/latest/tutorial.html) · [Cài CloudNativePG](https://cloudnative-pg.io/docs/1.30/installation_upgrade/)
+Script chạy `alembic -c database/alembic.ini upgrade head` rồi kiểm tra `current --check-heads`. Khi ứng dụng có migration mới, đồng bộ các file revision và `version_locations` từ bản backend tương ứng vào repo DB, rồi chạy lại sau khi `git pull --ff-only`. [Tài liệu Alembic](https://alembic.sqlalchemy.org/en/latest/tutorial.html) · [Cài CloudNativePG](https://cloudnative-pg.io/docs/1.30/installation_upgrade/)
 
 ## 5. Xác minh cụm DB
 

@@ -1,2 +1,7 @@
 /ket-qua.md
 /napas-db-ca.crt
+/.venv/
+__pycache__/
+.env
+.env.*
+!.env.example

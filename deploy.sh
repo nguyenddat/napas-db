@@ -69,16 +69,6 @@ openssl x509 -in "$temp_dir/ca.crt" -noout -fingerprint -sha256
 install -m 0644 "$temp_dir/ca.crt" "$PWD/napas-db-ca.crt"
 db_ca=$PWD/napas-db-ca.crt
 
-# Alembic dùng đúng bộ revision và model của bản backend này.
-schema_commit=896cfed90d96a20f16dc44008459ab43781beeec
-schema_dir="$state_dir/schema-$schema_commit"
-git init -q "$schema_dir"
-if ! git -C "$schema_dir" cat-file -e "$schema_commit^{commit}" 2>/dev/null; then
-    git -C "$schema_dir" fetch --depth 1 https://github.com/nguyenddat/napas-app-server.git "$schema_commit"
-fi
-git -C "$schema_dir" checkout -q --detach "$schema_commit"
-test -z "$(git -C "$schema_dir" status --porcelain)"
-
 uv="$state_dir/tools/uv"
 if [[ ! -x $uv ]]; then
     curl -fsSLo "$temp_dir/install-uv.sh" https://astral.sh/uv/0.12.7/install.sh
@@ -95,7 +85,6 @@ test -n "$node_address"
 ca_path=$(python3 -c 'from urllib.parse import quote; import sys; print(quote(sys.argv[1], safe="/"))' "$db_ca")
 
 (
-    cd "$schema_dir"
     "$uv" sync --locked --no-dev --group database
     export NAPAS_DATABASE_URL="postgresql+psycopg://napas:${db_password}@napas-db.example.internal:30432/napas?hostaddr=${node_address}&sslmode=verify-full&sslrootcert=${ca_path}&connect_timeout=5"
     .venv/bin/alembic -c database/alembic.ini upgrade head

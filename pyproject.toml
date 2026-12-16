@@ -1,0 +1,41 @@
+[project]
+name = "napas-database"
+version = "0.1.0"
+description = "Shared database foundation for the NAPAS coursework."
+requires-python = ">=3.12"
+dependencies = [
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+module-name = "database"
+
+[tool.uv]
+default-groups = ["dev", "database"]
+
+[tool.ruff]
+line-length = 150
+target-version = "py312"
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "E501", "F", "I"]
+
+[dependency-groups]
+database = [
+    "alembic>=1.20.1",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+]
+dev = [
+    "httpx>=0.29.0",
+    "ruff>=0.17.6",
+]
