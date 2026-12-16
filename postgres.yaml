@@ -1,0 +1,57 @@
+# Manifest Kubernetes khai báo cụm PostgreSQL cho bài tập lớn NAPAS.
+# CloudNativePG chạy và quản lý một primary cùng hai standby trên một EC2.
+# Máy app dùng cùng cổng 30432 để kết nối tới primary hiện tại qua TLS.
+
+apiVersion: postgresql.cnpg.io/v1                                 # Phiên bản API của CloudNativePG.
+kind: Cluster                                                     # Tài nguyên mô tả một cụm PostgreSQL.
+metadata:
+  name: napas-db                                                  # Tên cụm trong Kubernetes.
+  namespace: napas                                                # Namespace chứa cụm và Secret của DB.
+spec:
+  instances: 3                                                    # Một primary đọc/ghi và hai standby nhận dữ liệu sao chép.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie  # Image PostgreSQL 18.
+  affinity:
+    podAntiAffinityType: preferred                                # Ưu tiên tách pod, vẫn cho phép cả ba chạy trên một EC2.
+  bootstrap:
+    initdb:                                                       # Khởi tạo dữ liệu khi tạo cụm lần đầu.
+      database: napas                                             # Tên database của ứng dụng.
+      owner: napas                                                # Tài khoản PostgreSQL sở hữu database.
+      secret:
+        name: napas-db-app                                        # Secret chứa tên đăng nhập và mật khẩu.
+  certificates:
+    serverAltDNSNames:
+      - napas-db.example.internal                                 # Tên máy chủ để app xác minh chứng chỉ TLS.
+  managed:
+    services:
+      additional:
+        - selectorType: rw                                        # Chuyển kết nối tới primary hiện tại.
+          serviceTemplate:
+            metadata:
+              name: napas-db-external                             # Tên Service dành cho máy app.
+            spec:
+              type: NodePort                                      # Cho máy app kết nối qua IP của EC2.
+              ports:
+                - name: postgres                                  # Tên cổng của Service.
+                  port: 5432                                      # Cổng của Service trong Kubernetes.
+                  targetPort: 5432                                # Cổng PostgreSQL lắng nghe trong pod.
+                  nodePort: 30432                                 # Cổng EC2 chỉ mở cho IP public của máy app.
+  postgresql:
+    pg_hba:
+      - hostnossl all all all reject                              # Từ chối kết nối TCP thiếu TLS.
+    parameters:
+      max_connections: "400"                                      # Số kết nối đồng thời tối đa trên mỗi instance.
+      shared_buffers: 256MB                                       # Bộ nhớ đệm dữ liệu dùng chung của PostgreSQL.
+    synchronous:
+      method: any                                                 # Chấp nhận xác nhận từ standby bất kỳ đủ điều kiện.
+      number: 1                                                   # Mỗi commit chờ ít nhất một standby xác nhận.
+      dataDurability: required                                    # Ghi sẽ chờ nếu không còn standby đồng bộ.
+      failoverQuorum: true                                        # Chỉ thăng cấp khi đủ điều kiện bảo toàn dữ liệu đã commit.
+  resources:
+    requests:                                                     # Tài nguyên Kubernetes dự trù cho từng pod.
+      cpu: 250m                                                   # Một phần tư lõi CPU.
+      memory: 512Mi                                               # RAM dự trù cho mỗi pod.
+    limits:
+      memory: 2Gi                                                 # Giới hạn RAM của mỗi pod.
+  storage:
+    storageClass: local-path                                      # Dùng vùng lưu trữ k3s đặt trên EBS.
+    size: 5Gi                                                     # Dung lượng yêu cầu cho volume của mỗi instance.
