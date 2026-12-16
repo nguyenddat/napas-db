@@ -140,3 +140,23 @@ k -n napas get cluster napas-db -w
 ```
 
 Chờ `currentPrimary` đổi, sau đó dùng app để đọc bản ghi cũ và ghi bản ghi mới qua cùng địa chỉ. Bài kiểm tra mô phỏng lỗi một pod. Nếu EC2 ngừng chạy, cả ba pod cùng ngừng phục vụ.
+
+## 8. Seed dữ liệu demo
+
+Trên EC2 DB, sau khi Alembic đã lên head, chạy từ checkout `~/napas-db`.
+
+```bash
+bash seed-banks.sh
+```
+
+Script chạy seed gốc từ `napas-python` cho năm kho `napas_bank_a` đến `napas_bank_e`. Mỗi kho có ba tài khoản khách hàng và một tài khoản `ops`. Chạy lại giữ số dư và lịch sử. Mật khẩu PostgreSQL của các kho nằm trong thư mục trạng thái riêng trên EC2 DB.
+
+Trên EC2 app, dùng checkout riêng của repo DB để đăng ký thành viên qua service participants. Chạy khi `participants` và `member-web` đã sẵn sàng.
+
+```bash
+git clone https://github.com/nguyenddat/napas-db.git ~/napas-db-seed
+cd ~/napas-db-seed
+bash seed-members.sh http://3.104.106.62:30830
+```
+
+Đổi địa chỉ theo public IPv4 hiện tại của EC2 app. Script đăng ký `BANK_A` đến `BANK_E`, nhận khóa qua đường nội bộ, xác nhận sở hữu rồi kích hoạt. Hồ sơ đã `ACTIVE` được giữ nguyên khi chạy lại. Khóa demo lưu ngoài Git trong `~/.local/state/napas-seed/keys`. Dùng tài khoản mẫu này với dữ liệu giả vì cổng thành viên demo chạy HTTP.
