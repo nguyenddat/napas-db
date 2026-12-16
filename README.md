@@ -143,6 +143,8 @@ Chờ `currentPrimary` đổi, sau đó dùng app để đọc bản ghi cũ và
 
 ## 8. Seed dữ liệu demo
 
+Trên EC2 app, chạy `bash seed-settlement.sh` từ checkout repo DB để nạp 100 triệu VND cho mỗi `BANK_A` đến `BANK_E` vào sổ quyết toán mô phỏng. Script dùng API settlement và mã nạp cố định, giữ nguyên tài khoản đã có, rồi kiểm tra đối soát. Tổng nguồn ban đầu là 500 triệu VND. Giao diện NHNN đọc số dư này từ settlement.
+
 Trên EC2 DB, sau khi Alembic đã lên head, chạy từ checkout `~/napas-db`.
 
 ```bash
