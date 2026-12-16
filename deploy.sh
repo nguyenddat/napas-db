@@ -14,7 +14,6 @@ exec 9>"$state_dir/deploy.lock"
 flock -n 9
 temp_dir=$(mktemp -d)
 trap 'rm -f -- "$temp_dir"/{install-k3s.sh,install-uv.sh,password,ca.crt}; rmdir -- "$temp_dir"' EXIT
-sudo -v
 
 if ! command -v k3s >/dev/null; then
     sudo install -d /etc/systemd/system/k3s.service.d
